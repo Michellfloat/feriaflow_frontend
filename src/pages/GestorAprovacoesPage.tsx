@@ -33,7 +33,11 @@ export default function GestorAprovacoesPage() {
 
   async function aprovar(f: Ferias) {
     setProcessando(f.id);
-    setErros(({ [f.id]: _, ...resto }) => resto);
+    setErros((atual) => {
+      const copia = { ...atual };
+      delete copia[f.id];
+      return copia;
+    });
     try {
       await feriasService.aprovar(f.id);
       toast.sucesso(`Férias de ${f.usuarioNome} aprovadas.`);
