@@ -1,0 +1,173 @@
+// Contrato com a API (espelha os DTOs do back-end). Datas: "YYYY-MM-DD"; data/hora: ISO-8601.
+
+export type Perfil = 'ADMIN' | 'GESTOR' | 'COLABORADOR';
+export type StatusFerias = 'PENDENTE' | 'APROVADA' | 'REJEITADA' | 'CANCELADA';
+
+export interface Usuario {
+  id: number;
+  nome: string;
+  email: string;
+  perfil: Perfil;
+  setorId: number | null;
+  setorNome: string | null;
+  ativo: boolean;
+  dataAdmissao: string | null;
+  /** data URI; só vem em /auth/me e no login */
+  foto: string | null;
+  criadoEm: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  tipo: string;
+  expiraEm: string;
+  usuario: Usuario;
+}
+
+export interface Setor {
+  id: number;
+  nome: string;
+  limiteSimultaneo: number;
+  gestorId: number | null;
+  gestorNome: string | null;
+  criadoEm: string;
+}
+
+export interface Membro {
+  id: number;
+  nome: string;
+  email: string;
+  perfil: Perfil;
+}
+
+export interface Ferias {
+  id: number;
+  usuarioId: number;
+  usuarioNome: string;
+  setorId: number;
+  dataInicio: string;
+  dataFim: string;
+  dias: number;
+  status: StatusFerias;
+  motivoRejeicao: string | null;
+  decididoPorNome: string | null;
+  decididoEm: string | null;
+  criadoEm: string;
+}
+
+export interface Disponibilidade {
+  dataInicio: string;
+  dataFim: string;
+  dias: number;
+  disponivel: boolean;
+  codigo: string | null;
+  mensagem: string | null;
+}
+
+export interface PeriodoSaldo {
+  inicio: string;
+  fim: string;
+  concessivoFim: string;
+  direitoDias: number;
+  aprovados: number;
+  pendentes: number;
+  saldo: number;
+  fracoes: number;
+  vencido: boolean;
+}
+
+export interface SaldoFerias {
+  cltHabilitada: boolean;
+  dataAdmissao: string | null;
+  referencia: string;
+  primeiraDataPermitida: string | null;
+  periodos: PeriodoSaldo[];
+}
+
+export interface Feriado {
+  id: number | null;
+  data: string;
+  nome: string;
+  origem: 'NACIONAL' | 'LOCAL';
+  recorrente: boolean;
+}
+
+export interface OcupacaoDia {
+  data: string;
+  aprovadas: number;
+  pendentes: number;
+  limiteAtingido: boolean;
+  conflitoPotencial: boolean;
+}
+
+export interface CalendarioSetor {
+  setorId: number;
+  setorNome: string;
+  limiteSimultaneo: number;
+  inicio: string;
+  fim: string;
+  ferias: Ferias[];
+  ocupacao: OcupacaoDia[];
+  feriados: Feriado[];
+}
+
+export interface Delegacao {
+  id: number;
+  setorId: number;
+  setorNome: string;
+  gestorId: number;
+  gestorNome: string;
+  substitutoId: number;
+  substitutoNome: string;
+  dataInicio: string;
+  dataFim: string;
+  ativa: boolean;
+  vigente: boolean;
+}
+
+export type AcaoAuditoria =
+  | 'FERIAS_SOLICITADA' | 'FERIAS_CANCELADA' | 'FERIAS_APROVADA' | 'FERIAS_REJEITADA'
+  | 'LIMITE_ALTERADO' | 'GESTOR_DEFINIDO' | 'SETOR_CRIADO' | 'SETOR_ATUALIZADO' | 'SETOR_EXCLUIDO'
+  | 'USUARIO_CRIADO' | 'USUARIO_REGISTRADO' | 'USUARIO_ATUALIZADO' | 'SENHA_REDEFINIDA'
+  | 'DELEGACAO_CRIADA' | 'DELEGACAO_REVOGADA' | 'FERIADO_CRIADO' | 'FERIADO_REMOVIDO';
+
+export interface RegistroAuditoria {
+  id: number;
+  ocorridoEm: string;
+  atorId: number | null;
+  atorNome: string;
+  acao: AcaoAuditoria;
+  entidade: string;
+  entidadeId: number | null;
+  setorId: number | null;
+  detalhes: string | null;
+}
+
+export interface LinhaRelatorio {
+  colaborador: string;
+  email: string;
+  setor: string;
+  inicio: string;
+  fim: string;
+  diasTotais: number;
+  diasNoMes: number;
+  aprovadoPor: string | null;
+  aprovadoEm: string | null;
+}
+
+export interface Pagina<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+/** Corpo de erro da API (RFC 7807 + campos próprios). */
+export interface ProblemaApi {
+  status?: number;
+  title?: string;
+  detail?: string;
+  codigo?: string;
+  erros?: Record<string, string>;
+}
