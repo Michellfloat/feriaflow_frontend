@@ -50,7 +50,7 @@ jobs:
       - name: Publicar bundle dist como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: feriaflow-frontend-dist-${{ github.ref_name }}
+          name: feriaflow-frontend-dist-run-${{ github.run_number }}
           path: ./dist
           retention-days: 7
 
