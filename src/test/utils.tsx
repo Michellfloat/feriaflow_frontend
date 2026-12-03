@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, type InitialEntry } from 'react-router-dom';
 import { ThemeProvider } from '../context/ThemeContext';
 import { ToastProvider } from '../context/ToastContext';
 import type { Perfil, Setor, Usuario } from '../types';
@@ -38,6 +38,17 @@ export function renderizar(ui: ReactElement, rota = '/') {
     <ThemeProvider>
       <ToastProvider>
         <MemoryRouter initialEntries={[rota]}>{ui}</MemoryRouter>
+      </ToastProvider>
+    </ThemeProvider>,
+  );
+}
+
+/** Renderiza um conjunto de <Route> (para testar redirecionamentos e navegaÃ§Ã£o). */
+export function renderizarRotas(rotas: ReactElement, entrada: InitialEntry = '/') {
+  return render(
+    <ThemeProvider>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[entrada]}>{rotas}</MemoryRouter>
       </ToastProvider>
     </ThemeProvider>,
   );
