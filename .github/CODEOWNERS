@@ -1,14 +1,2 @@
-# Donos obrigatorios para aprovacao de Pull Requests (GitHub Rulesets)
-# Substitua ou adicione times da organizacao conforme a equipe crescer (ex.: @org/tech-leads)
-
-# Regra padrao: qualquer alteracao exige aprovacao do responsavel principal
+# Proprietario unico do repositorio (administracao solo)
 * @Michellfloat
-
-# Areas criticas de seguranca, rotas, integracao API e esteira CI/CD
-/src/routes/ @Michellfloat
-/src/context/AuthContext.tsx @Michellfloat
-/src/lib/api.ts @Michellfloat
-/src/services/ @Michellfloat
-/.github/ @Michellfloat
-/package.json @Michellfloat
-/tsconfig.json @Michellfloat

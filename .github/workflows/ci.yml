@@ -1,19 +1,68 @@
-name: CI Front-End
+name: CI - Front-End (TypeScript + Vitest + Vite)
 
 on:
   push:
-    branches: [main, homolog, dev]
+    branches: [dev, homolog, main]
   pull_request:
-    branches: [main, homolog, dev]
+    branches: [dev, homolog, main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-frontend-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  ci-frontend:
-    name: Typecheck, Testes e Build (Vite)
+  quality-and-tests:
+    name: Typecheck, Testes Vitest e Build Vite
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 e cache npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias (npm ci)
+        run: npm ci
+
+      - name: Verificar tipos TypeScript (tsc -b --noEmit)
+        run: npx tsc -b --noEmit
+
+      - name: Executar suite de testes (Vitest)
+        run: npx vitest run
+
+      - name: Gerar build de producao (Vite)
+        env:
+          VITE_API_URL: /api
+        run: npm run build
+
+      - name: Publicar bundle dist como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: feriaflow-frontend-dist-${{ github.ref_name }}
+          path: ./dist
+          retention-days: 7
+
+  security-audit:
+    name: Auditoria de Dependencias (npm audit)
+    runs-on: ubuntu-latest
+    needs: quality-and-tests
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+
     steps:
       - name: Checkout do codigo
         uses: actions/checkout@v4
@@ -23,15 +72,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Instalar dependencias
-        run: npm ci
-
-      - name: Verificar tipos TypeScript
-        run: npx tsc -b --noEmit
-
-      - name: Executar testes automatizados (Vitest)
-        run: npm test -- --run
-
-      - name: Build de producao
-        run: npm run build
+      - name: Auditar vulnerabilidades de alta severidade
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high

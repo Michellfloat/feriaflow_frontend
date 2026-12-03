@@ -1,20 +1,13 @@
-## Resumo da Alteração
-<!-- Descreva de forma objetiva o que foi feito e o motivo da mudança. -->
+## Resumo da Alteracao
+<!-- Descreva objetivamente o que foi alterado ou corrigido -->
 
-## Tipo de Mudança
-- [ ] `feat`: Nova funcionalidade
-- [ ] `fix`: Correção de bug
-- [ ] `refactor`: Refatoração sem alteração de comportamento
-- [ ] `chore` / `ci`: Configuração, build, Docker ou esteira CI/CD
-- [ ] `docs`: Documentação
+## Tipo de Mudanca
+- [ ] Correcao de bug (`fix`)
+- [ ] Nova funcionalidade (`feat`)
+- [ ] Testes / CI / estilo (`test` / `ci` / `style`)
+- [ ] Refatoracao (`refactor`)
 
-## Fluxo de Promoção
-- [ ] Feature/Fix -> `dev`
-- [ ] `dev` -> `homolog`
-- [ ] `homolog` -> `main` (Produção)
-
-## Checklist de Qualidade
-- [ ] O código compila sem erros ou warnings
-- [ ] Os testes automatizados existentes passam e novos testes foram adicionados (quando aplicável)
-- [ ] Nenhum dado sensível (`.env`, senhas, tokens) foi incluído no commit
-- [ ] Encoding dos arquivos mantido em UTF-8 sem caracteres corrompidos
+## Checklist de Validacao
+- [ ] Checagem TypeScript sem erros (`npx tsc -b --noEmit`)
+- [ ] Suite Vitest 100% aprovada (`npx vitest run`)
+- [ ] Build Vite limpo sem warnings (`npm run build`)
