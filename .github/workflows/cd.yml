@@ -1,0 +1,85 @@
+name: CD - Entrega Continua Front-End (Build & Release)
+
+on:
+  push:
+    branches: [homolog, main]
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente alvo de publicacao
+        required: true
+        default: homolog
+        type: choice
+        options:
+          - homolog
+          - prod
+
+concurrency:
+  group: cd-frontend-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Empacotamento e Entrega de Producao/Homolog
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'homolog' }}
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Validar tipos e testes antes da entrega
+        run: |
+          npx tsc -b --noEmit
+          npx vitest run
+
+      - name: Build de producao com URL da API do ambiente
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || '/api' }}
+        run: npm run build
+
+      - name: Empacotar dist para distribuicao (.tar.gz)
+        run: tar -czf feriaflow-frontend-${{ github.ref_name }}.tar.gz -C dist .
+
+      - name: Upload do pacote de release
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-frontend-${{ github.ref_name }}
+          path: ./feriaflow-frontend-${{ github.ref_name }}.tar.gz
+          retention-days: 30
+
+      - name: Disparar webhook de deploy (opcional)
+        if: secrets.DEPLOY_WEBHOOK_URL != ''
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+        run: |
+          curl -fsSL -X POST "$DEPLOY_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"repo\":\"${{ github.repository }}\",\"ref\":\"${{ github.ref_name }}\",\"sha\":\"${{ github.sha }}\"}"
+
+      - name: Criar GitHub Release automatica em producao (main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}-${{ github.run_attempt }}
+          name: FeriaFlow Front-End v${{ github.run_number }}
+          generate_release_notes: true
+          files: ./feriaflow-frontend-${{ github.ref_name }}.tar.gz

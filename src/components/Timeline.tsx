@@ -14,6 +14,16 @@ interface Props {
   membros: Membro[];
 }
 
+/**
+- Colunas da grade ocupadas por uma barra de fÃ©rias, recortada Ã  janela do mÃªs.
+- A coluna 1 Ã© a dos nomes; o dia 1 da janela ocupa a coluna 2. im Ã© exclusivo (formato do CSS grid).
+ */
+export function colunasDaBarra(inicioJanela: string, fimJanela: string, dataInicio: string, dataFim: string) {
+  const de = dataInicio < inicioJanela ? inicioJanela : dataInicio;
+  const ate = dataFim > fimJanela ? fimJanela : dataFim;
+  return { inicio: diffDias(inicioJanela, de) + 2, fim: diffDias(inicioJanela, ate) + 3 };
+}
+
 const INICIAL_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const COLUNA_NOMES = '11rem';
 
