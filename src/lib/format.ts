@@ -31,6 +31,7 @@ export const ACAO_ROTULO: Record<AcaoAuditoria, string> = {
   DELEGACAO_REVOGADA: 'Delegação revogada',
   FERIADO_CRIADO: 'Feriado criado',
   FERIADO_REMOVIDO: 'Feriado removido',
+  TOKEN_REUTILIZADO: 'Token reutilizado',
 };
 
 export const plural = (n: number, singular: string, pluralForma: string): string =>
