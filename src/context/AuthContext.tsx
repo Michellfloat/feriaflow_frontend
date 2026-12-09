@@ -5,42 +5,19 @@ import { setoresService } from '../services/setores';
 import type { LoginResponse, Setor, Usuario } from '../types';
 
 /**
- * Armazenamento do token:
- *  - padrão: sessionStorage (some ao fechar a aba/navegador);
- *  - "Manter conectado": localStorage.
- * O token também fica em memória (ref) e é lido pelo Axios a cada requisição. Só o token e a validade são
- * guardados; o usuário é sempre reconsultado em /auth/me (perfil, setor e ativo sempre atuais).
+ * Arquitetura de sessão:
+ *  - Access token (JWT, 15 min): mantido EXCLUSIVAMENTE em memória (ref) — inacessível via XSS em storage.
+ *  - Refresh token (opaco, rotativo): mantido em cookie HttpOnly (ff_refresh) gerenciado pelo back-end.
+ *  - Ao recarregar a página (F5), POST /api/auth/refresh restaura o access token e os dados atuais do usuário.
  */
-const CHAVE = 'feriaflow.sessao';
+const CHAVE_LEGADA = 'feriaflow.sessao';
 
-interface Sessao {
-  token: string;
-  expiraEm: string;
-}
-
-export function lerSessao(): Sessao | null {
+function limparStorageLegado() {
   try {
-    const bruto = sessionStorage.getItem(CHAVE) ?? localStorage.getItem(CHAVE);
-    if (!bruto) return null;
-    const s = JSON.parse(bruto) as Partial<Sessao>;
-    if (typeof s.token !== 'string' || typeof s.expiraEm !== 'string') return null;
-    return { token: s.token, expiraEm: s.expiraEm };
+    sessionStorage.removeItem(CHAVE_LEGADA);
+    localStorage.removeItem(CHAVE_LEGADA);
   } catch {
-    return null;
-  }
-}
-
-function salvarSessao(sessao: Sessao, lembrar: boolean) {
-  limparSessao();
-  (lembrar ? localStorage : sessionStorage).setItem(CHAVE, JSON.stringify(sessao));
-}
-
-function limparSessao() {
-  try {
-    sessionStorage.removeItem(CHAVE);
-    localStorage.removeItem(CHAVE);
-  } catch {
-    /* armazenamento indisponível: nada a limpar */
+    /* storage indisponível */
   }
 }
 
@@ -62,6 +39,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const MAX_TIMEOUT = 2 ** 31 - 1;
+const ANTECEDENCIA_RENOVACAO_MS = 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -69,27 +47,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const tokenRef = useRef<string | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
+  const renovacaoAtivaRef = useRef<Promise<string | null> | null>(null);
 
-  const encerrar = useCallback(() => {
+  const limparEstadoLocal = useCallback(() => {
     tokenRef.current = null;
-    limparSessao();
+    limparStorageLegado();
     window.clearTimeout(timerRef.current);
     setUsuario(null);
     setGeridos([]);
   }, []);
 
-  const agendarExpiracao = useCallback(
+  const agendarRenovacaoRef = useRef<(expiraEm: string) => void>(() => {});
+
+  const renovarSilencioso = useCallback(async (): Promise<string | null> => {
+    if (renovacaoAtivaRef.current) {
+      return renovacaoAtivaRef.current;
+    }
+    const tarefa = (async () => {
+      try {
+        const resposta = await authService.refresh();
+        tokenRef.current = resposta.token;
+        setUsuario(resposta.usuario);
+        agendarRenovacaoRef.current(resposta.expiraEm);
+        return resposta.token;
+      } catch {
+        return null;
+      } finally {
+        renovacaoAtivaRef.current = null;
+      }
+    })();
+    renovacaoAtivaRef.current = tarefa;
+    return tarefa;
+  }, []);
+
+  const agendarRenovacao = useCallback(
     (expiraEm: string) => {
       window.clearTimeout(timerRef.current);
       const restante = new Date(expiraEm).getTime() - Date.now();
       if (!(restante > 0)) {
-        encerrar();
+        limparEstadoLocal();
         return;
       }
-      timerRef.current = window.setTimeout(encerrar, Math.min(restante, MAX_TIMEOUT));
+      const margem = restante > ANTECEDENCIA_RENOVACAO_MS ? restante - ANTECEDENCIA_RENOVACAO_MS : restante;
+      const atraso = Math.min(margem, MAX_TIMEOUT);
+      timerRef.current = window.setTimeout(() => {
+        void renovarSilencioso().then((novo) => {
+          if (!novo) limparEstadoLocal();
+        });
+      }, atraso);
     },
-    [encerrar],
+    [limparEstadoLocal, renovarSilencioso],
   );
+
+  agendarRenovacaoRef.current = agendarRenovacao;
 
   const recarregarGeridos = useCallback(async () => {
     try {
@@ -99,47 +109,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restaura a sessão ao abrir o app
+  // Restaura a sessão ao abrir o app via cookie HttpOnly (/api/auth/refresh)
   useEffect(() => {
-    configurarAuth(() => tokenRef.current, encerrar);
-    const sessao = lerSessao();
-    if (!sessao || !(new Date(sessao.expiraEm).getTime() > Date.now())) {
-      limparSessao();
-      setCarregando(false);
-      return;
-    }
-    tokenRef.current = sessao.token;
-    agendarExpiracao(sessao.expiraEm);
+    limparStorageLegado();
+    configurarAuth(() => tokenRef.current, limparEstadoLocal, renovarSilencioso);
+
     let ativo = true;
-    Promise.all([authService.me(), setoresService.geridos().catch(() => [] as Setor[])])
-      .then(([u, g]) => {
+    renovarSilencioso()
+      .then(async (token) => {
         if (!ativo) return;
-        setUsuario(u);
+        if (!token) {
+          limparEstadoLocal();
+          return;
+        }
+        const g = await setoresService.geridos().catch(() => [] as Setor[]);
+        if (!ativo) return;
         setGeridos(g);
       })
-      .catch(() => ativo && encerrar())
-      .finally(() => ativo && setCarregando(false));
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+
     return () => {
       ativo = false;
       window.clearTimeout(timerRef.current);
     };
-  }, [agendarExpiracao, encerrar]);
+  }, [limparEstadoLocal, renovarSilencioso]);
 
   const iniciarSessao = useCallback(
-    async (resposta: LoginResponse, lembrar: boolean) => {
-      configurarAuth(() => tokenRef.current, encerrar);
+    async (resposta: LoginResponse) => {
+      configurarAuth(() => tokenRef.current, limparEstadoLocal, renovarSilencioso);
       tokenRef.current = resposta.token;
-      salvarSessao({ token: resposta.token, expiraEm: resposta.expiraEm }, lembrar);
-      agendarExpiracao(resposta.expiraEm);
+      agendarRenovacao(resposta.expiraEm);
       await recarregarGeridos(); // o menu de gestão já nasce correto
       setUsuario(resposta.usuario);
     },
-    [agendarExpiracao, encerrar, recarregarGeridos],
+    [agendarRenovacao, limparEstadoLocal, recarregarGeridos, renovarSilencioso],
   );
 
   const login = useCallback(
     async (email: string, senha: string, lembrar: boolean) => {
-      await iniciarSessao(await authService.login(email.trim(), senha), lembrar);
+      await iniciarSessao(await authService.login(email.trim(), senha, lembrar));
     },
     [iniciarSessao],
   );
@@ -148,11 +158,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (dados: { nome: string; email: string; senha: string; confirmarSenha: string }) => {
       await iniciarSessao(
         await authService.registrar({ ...dados, email: dados.email.trim(), nome: dados.nome.trim() }),
-        false,
       );
     },
     [iniciarSessao],
   );
+
+  const logout = useCallback(() => {
+    limparEstadoLocal();
+    void authService.logout().catch(() => undefined);
+  }, [limparEstadoLocal]);
 
   const valor = useMemo<AuthContextValue>(
     () => ({
@@ -164,11 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       podeGerir: geridos.length > 0,
       login,
       registrar,
-      logout: encerrar,
+      logout,
       atualizarUsuario: setUsuario,
       recarregarGeridos,
     }),
-    [usuario, geridos, carregando, login, registrar, encerrar, recarregarGeridos],
+    [usuario, geridos, carregando, login, registrar, logout, recarregarGeridos],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

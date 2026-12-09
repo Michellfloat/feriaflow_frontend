@@ -7,13 +7,18 @@ import type { LoginResponse } from '../types';
 import { erroApi, setorDe, usuarioDe } from './utils';
 
 const servicos = vi.hoisted(() => ({
-  auth: { login: vi.fn(), registrar: vi.fn(), me: vi.fn() },
+  auth: {
+    login: vi.fn(),
+    registrar: vi.fn(),
+    refresh: vi.fn(),
+    logout: vi.fn(),
+  },
   setores: { geridos: vi.fn() },
 }));
 vi.mock('../services/auth', () => ({ authService: servicos.auth }));
 vi.mock('../services/setores', () => ({ setoresService: servicos.setores }));
 
-const CHAVE = 'feriaflow.sessao';
+const CHAVE_LEGADA = 'feriaflow.sessao';
 const daquiUmaHora = () => new Date(Date.now() + 3_600_000).toISOString();
 
 function resposta(extra: Partial<LoginResponse> = {}): LoginResponse {
@@ -38,46 +43,60 @@ function Painel() {
 
 const montar = () => render(<AuthProvider><Painel /></AuthProvider>);
 
-describe('AuthProvider (sessão e token)', () => {
+describe('AuthProvider (sessão em memória + cookie HttpOnly)', () => {
+  const adapterOriginal = api.defaults.adapter;
+
   beforeEach(() => {
     Object.values(servicos.auth).forEach((f) => f.mockReset());
+    servicos.auth.refresh.mockRejectedValue(erroApi(401));
+    servicos.auth.logout.mockResolvedValue(undefined);
     servicos.setores.geridos.mockReset().mockResolvedValue([]);
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
-  it('login padrão guarda o token só em sessionStorage (some ao fechar a aba)', async () => {
+  afterEach(() => {
+    api.defaults.adapter = adapterOriginal;
+  });
+
+  it('login padrão envia lembrar=false e mantém o token apenas em memória (sem Web Storage)', async () => {
     servicos.auth.login.mockResolvedValue(resposta());
     const u = userEvent.setup();
     montar();
     await u.click(await screen.findByText('entrar'));
 
     expect(await screen.findByText('logado: Ana Souza')).toBeInTheDocument();
-    expect(JSON.parse(sessionStorage.getItem(CHAVE) ?? '{}').token).toBe('token-123');
-    expect(localStorage.getItem(CHAVE)).toBeNull();
+    expect(servicos.auth.login).toHaveBeenCalledWith('ana@x.com', 'Ferias@2026', false);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
   });
 
-  it('"Manter conectado" guarda em localStorage e não em sessionStorage', async () => {
+  it('"Manter conectado" repassa lembrar=true para o back-end emitir cookie persistente', async () => {
     servicos.auth.login.mockResolvedValue(resposta());
     const u = userEvent.setup();
     montar();
     await u.click(await screen.findByText('entrar lembrando'));
 
     await screen.findByText('logado: Ana Souza');
-    expect(localStorage.getItem(CHAVE)).not.toBeNull();
-    expect(sessionStorage.getItem(CHAVE)).toBeNull();
+    expect(servicos.auth.login).toHaveBeenCalledWith('ana@x.com', 'Ferias@2026', true);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
   });
 
-  it('não guarda os dados do usuário no navegador, só token e validade', async () => {
+  it('não guarda dados no navegador e limpa eventuais chaves legadas do storage', async () => {
+    localStorage.setItem(CHAVE_LEGADA, JSON.stringify({ token: 'antigo' }));
+    sessionStorage.setItem(CHAVE_LEGADA, JSON.stringify({ token: 'antigo' }));
     servicos.auth.login.mockResolvedValue(resposta());
     const u = userEvent.setup();
     montar();
     await u.click(await screen.findByText('entrar'));
     await screen.findByText('logado: Ana Souza');
 
-    const guardado = JSON.parse(sessionStorage.getItem(CHAVE) ?? '{}');
-    expect(Object.keys(guardado).sort()).toEqual(['expiraEm', 'token']);
+    expect(localStorage.getItem(CHAVE_LEGADA)).toBeNull();
+    expect(sessionStorage.getItem(CHAVE_LEGADA)).toBeNull();
   });
 
-  it('logout apaga a sessão e o usuário', async () => {
+  it('logout apaga a sessão em memória e revoga o cookie no servidor', async () => {
     servicos.auth.login.mockResolvedValue(resposta());
     const u = userEvent.setup();
     montar();
@@ -86,7 +105,7 @@ describe('AuthProvider (sessão e token)', () => {
     await u.click(screen.getByText('sair'));
 
     expect(screen.getByText('deslogado')).toBeInTheDocument();
-    expect(sessionStorage.getItem(CHAVE)).toBeNull();
+    expect(servicos.auth.logout).toHaveBeenCalledTimes(1);
   });
 
   it('o cadastro público já entra no sistema', async () => {
@@ -96,7 +115,7 @@ describe('AuthProvider (sessão e token)', () => {
     await u.click(await screen.findByText('cadastrar'));
 
     expect(await screen.findByText('logado: Ana Souza')).toBeInTheDocument();
-    expect(sessionStorage.getItem(CHAVE)).not.toBeNull();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('carrega os setores que a pessoa gere antes de liberar o menu de gestão', async () => {
@@ -118,58 +137,88 @@ describe('AuthProvider (sessão e token)', () => {
     expect(await screen.findByText('é admin')).toBeInTheDocument();
   });
 
-  it('restaura a sessão ao reabrir, consultando /me (dados sempre atuais)', async () => {
-    sessionStorage.setItem(CHAVE, JSON.stringify({ token: 'salvo', expiraEm: daquiUmaHora() }));
-    servicos.auth.me.mockResolvedValue(usuarioDe('COLABORADOR', { nome: 'Nome Atualizado' }));
+  it('restaura a sessão ao reabrir via /api/auth/refresh (dados sempre atuais)', async () => {
+    servicos.auth.refresh.mockResolvedValueOnce(
+      resposta({ usuario: usuarioDe('COLABORADOR', { nome: 'Nome Atualizado' }) }),
+    );
     montar();
 
     expect(await screen.findByText('logado: Nome Atualizado')).toBeInTheDocument();
     expect(servicos.auth.login).not.toHaveBeenCalled();
   });
 
-  it('descarta sessão já expirada sem chamar o servidor', async () => {
-    sessionStorage.setItem(CHAVE, JSON.stringify({ token: 'velho', expiraEm: new Date(Date.now() - 1000).toISOString() }));
+  it('permanece deslogado ao abrir quando não há cookie de refresh válido', async () => {
     montar();
 
     expect(await screen.findByText('deslogado')).toBeInTheDocument();
-    expect(servicos.auth.me).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(CHAVE)).toBeNull();
+    expect(servicos.auth.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('descarta sessão que o servidor não reconhece mais', async () => {
-    sessionStorage.setItem(CHAVE, JSON.stringify({ token: 'revogado', expiraEm: daquiUmaHora() }));
-    servicos.auth.me.mockRejectedValue(erroApi(401));
+  it('renova silenciosamente quando o access token vence e o refresh continua válido', async () => {
+    servicos.auth.login.mockResolvedValue(resposta({ expiraEm: new Date(Date.now() + 300).toISOString() }));
+    servicos.auth.refresh
+      .mockRejectedValueOnce(erroApi(401))
+      .mockResolvedValueOnce(
+        resposta({ token: 'token-renovado', usuario: usuarioDe('COLABORADOR', { nome: 'Ana Renovada' }) }),
+      );
+
+    const u = userEvent.setup();
     montar();
+    await u.click(await screen.findByText('entrar'));
+    await screen.findByText('logado: Ana Souza');
 
-    expect(await screen.findByText('deslogado')).toBeInTheDocument();
-    expect(sessionStorage.getItem(CHAVE)).toBeNull();
+    expect(await screen.findByText('logado: Ana Renovada', {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
-  it('ignora lixo no armazenamento', async () => {
-    sessionStorage.setItem(CHAVE, '{isso nao e json');
-    montar();
-    expect(await screen.findByText('deslogado')).toBeInTheDocument();
-  });
-
-  it('encerra a sessão sozinho quando o token vence', async () => {
-    servicos.auth.login.mockResolvedValue(resposta({ expiraEm: new Date(Date.now() + 1200).toISOString() }));
+  it('encerra a sessão sozinho quando o token vence e o refresh também expirou', async () => {
+    servicos.auth.login.mockResolvedValue(resposta({ expiraEm: new Date(Date.now() + 300).toISOString() }));
     const u = userEvent.setup();
     montar();
     await u.click(await screen.findByText('entrar'));
     await screen.findByText('logado: Ana Souza');
 
     await waitFor(() => expect(screen.getByText('deslogado')).toBeInTheDocument(), { timeout: 3000 });
-    expect(sessionStorage.getItem(CHAVE)).toBeNull();
   });
 
-  it('um 401 em qualquer chamada protegida derruba a sessão', async () => {
+  it('um 401 em chamada protegida tenta renovar via /refresh e refaz a requisição', async () => {
+    servicos.auth.login.mockResolvedValue(resposta());
+    servicos.auth.refresh
+      .mockRejectedValueOnce(erroApi(401))
+      .mockResolvedValueOnce(resposta({ token: 'token-pos-401' }));
+
+    const u = userEvent.setup();
+    montar();
+    await u.click(await screen.findByText('entrar'));
+    await screen.findByText('logado: Ana Souza');
+
+    let tentativa = 0;
+    let bearerFinal = '';
+    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      tentativa += 1;
+      if (tentativa === 1) {
+        return Promise.reject(Object.assign(erroApi(401), { config }));
+      }
+      bearerFinal = String(config.headers.Authorization);
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    await act(async () => {
+      await api.get('/api/ferias/minhas');
+    });
+
+    expect(bearerFinal).toBe('Bearer token-pos-401');
+    expect(screen.getByText('logado: Ana Souza')).toBeInTheDocument();
+  });
+
+  it('um 401 em chamada protegida derruba a sessão quando o refresh falha', async () => {
     servicos.auth.login.mockResolvedValue(resposta());
     const u = userEvent.setup();
     montar();
     await u.click(await screen.findByText('entrar'));
     await screen.findByText('logado: Ana Souza');
 
-    api.defaults.adapter = async (config: InternalAxiosRequestConfig) => Promise.reject(Object.assign(erroApi(401), { config }));
+    api.defaults.adapter = async (config: InternalAxiosRequestConfig) =>
+      Promise.reject(Object.assign(erroApi(401), { config }));
     await act(async () => {
       await api.get('/api/ferias/minhas').catch(() => undefined);
     });
