@@ -95,6 +95,7 @@ export function BarraDeNavegacao() {
   if (!usuario) return null;
 
   const temSetor = usuario.setorId !== null;
+  const podeVerRodizio = temSetor || podeGerir;
   const minhas: Item[] = temSetor
     ? [
         { para: '/minhas-ferias', rotulo: 'Meus pedidos' },
@@ -155,6 +156,11 @@ export function BarraDeNavegacao() {
               {i.rotulo}
             </NavLink>
           ))}
+          {podeVerRodizio && (
+            <NavLink to="/rodizio" className={estiloLink}>
+              Escala Rodízio
+            </NavLink>
+          )}
           {gestao.length > 0 && (
             <Suspenso
               ativo={noGrupo(gestao)}
@@ -229,6 +235,11 @@ export function BarraDeNavegacao() {
           <NavLink to="/inicio" className={estiloLink}>
             Início
           </NavLink>
+          {podeVerRodizio && (
+            <NavLink to="/rodizio" className={estiloLink}>
+              Escala Rodízio
+            </NavLink>
+          )}
           {[
             { titulo: 'Minhas férias', itens: minhas },
             { titulo: tituloGestao, itens: gestao },
