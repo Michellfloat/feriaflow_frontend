@@ -10,6 +10,9 @@ export interface Usuario {
   perfil: Perfil;
   setorId: number | null;
   setorNome: string | null;
+  cargoId?: number | null;
+  cargoNome?: string | null;
+  cargoNivel?: number | null;
   ativo: boolean;
   dataAdmissao: string | null;
   /** data URI; só vem em /auth/me e no login */
@@ -130,7 +133,8 @@ export type AcaoAuditoria =
   | 'LIMITE_ALTERADO' | 'GESTOR_DEFINIDO' | 'SETOR_CRIADO' | 'SETOR_ATUALIZADO' | 'SETOR_EXCLUIDO'
   | 'USUARIO_CRIADO' | 'USUARIO_REGISTRADO' | 'USUARIO_ATUALIZADO' | 'SENHA_REDEFINIDA'
   | 'DELEGACAO_CRIADA' | 'DELEGACAO_REVOGADA' | 'FERIADO_CRIADO' | 'FERIADO_REMOVIDO'
-  | 'TOKEN_REUTILIZADO';
+  | 'TOKEN_REUTILIZADO'
+  | 'CARGO_CRIADO' | 'CARGO_ATUALIZADO' | 'RODIZIO_DESIGNADO' | 'RODIZIO_CANCELADO';
 
 export interface RegistroAuditoria {
   id: number;
@@ -171,4 +175,94 @@ export interface ProblemaApi {
   detail?: string;
   codigo?: string;
   erros?: Record<string, string>;
+}
+export interface Cargo {
+  id: number;
+  nome: string;
+  sigla: string;
+  nivelHierarquico: number;
+  descricao: string | null;
+  ativo: boolean;
+}
+
+export type StatusSubstituicao = 'ATIVA' | 'CONCLUIDA' | 'CANCELADA';
+
+export interface SubstituicaoRodizio {
+  id: number;
+  setorId: number;
+  setorNome: string;
+  feriasId: number;
+  titularId: number;
+  titularNome: string;
+  cargoTitularNome: string;
+  cargoTitularSigla: string;
+  cargoTitularNivel: number;
+  substitutoId: number;
+  substitutoNome: string;
+  cargoSubstitutoNome: string;
+  cargoSubstitutoSigla: string;
+  cargoSubstitutoNivel: number;
+  dataInicio: string;
+  dataFim: string;
+  ciclo: number;
+  status: StatusSubstituicao;
+  observacao: string | null;
+  motivoCancelamento: string | null;
+  criadoEm: string;
+}
+
+export interface ElegivelRodizio {
+  usuarioId: number;
+  nome: string;
+  email: string;
+  cargoNome: string;
+  cargoSigla: string;
+  cargoNivel: number;
+  jaAssumiuNoCiclo: boolean;
+  disponivelNoPeriodo: boolean;
+  motivoIndisponibilidade: string | null;
+}
+
+export interface FeriasRodizioItem {
+  feriasId: number;
+  titularId: number;
+  titularNome: string;
+  cargoTitularNome: string;
+  cargoTitularSigla: string;
+  cargoTitularNivel: number;
+  dataInicio: string;
+  dataFim: string;
+  dias: number;
+  cicloAtualTitular: number;
+  substituicaoAtiva: SubstituicaoRodizio | null;
+  candidatos: ElegivelRodizio[];
+}
+
+export interface CicloTitular {
+  titularId: number;
+  titularNome: string;
+  cargoNome: string;
+  cargoSigla: string;
+  cargoNivel: number;
+  cicloAtual: number;
+  totalElegiveis: number;
+  assumiramNoCiclo: number;
+  elegiveis: ElegivelRodizio[];
+}
+
+export interface SetorResumoRodizio {
+  id: number;
+  nome: string;
+  limiteSimultaneo: number;
+  podeGerenciar: boolean;
+}
+
+export interface PainelRodizioSetor {
+  setorId: number;
+  setorNome: string;
+  podeGerenciar: boolean;
+  cargos: Cargo[];
+  ciclosPorTitular: CicloTitular[];
+  feriasElegiveis: FeriasRodizioItem[];
+  historico: SubstituicaoRodizio[];
 }

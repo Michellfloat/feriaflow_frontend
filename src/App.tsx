@@ -6,6 +6,7 @@ import AdminRelatoriosPage from './pages/AdminRelatoriosPage';
 import AdminSetoresPage from './pages/AdminSetoresPage';
 import AdminUsuariosPage from './pages/AdminUsuariosPage';
 import CadastroPage from './pages/CadastroPage';
+import EscalaRodizioPage from './pages/EscalaRodizioPage';
 import GestorAprovacoesPage from './pages/GestorAprovacoesPage';
 import GestorCalendarioPage from './pages/GestorCalendarioPage';
 import GestorSetorPage from './pages/GestorSetorPage';
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/inicio" element={<InicioPage />} />
           <Route path="/minhas-ferias" element={<MeusPedidosPage />} />
           <Route path="/solicitar" element={<SolicitarFeriasPage />} />
+          <Route path="/rodizio" element={<EscalaRodizioPage />} />
           <Route path="/perfil" element={<PerfilPage />} />
 
           {/* Gestor, substituto com delegação vigente ou RH */}
