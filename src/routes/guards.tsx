@@ -10,12 +10,22 @@ function TelaCarregando() {
   );
 }
 
-/** Rotas que exigem login. Guarda a rota pretendida para voltar depois do login. */
+/** Rotas que exigem login e senha definitiva já definida. */
 export function RequerAutenticacao() {
-  const { autenticado, carregando } = useAuth();
+  const { autenticado, carregando, usuario } = useAuth();
   const local = useLocation();
   if (carregando) return <TelaCarregando />;
   if (!autenticado) return <Navigate to="/login" replace state={{ de: local.pathname + local.search }} />;
+  if (usuario?.deveTrocarSenha) return <Navigate to="/primeiro-acesso" replace />;
+  return <Outlet />;
+}
+
+/** Exclusivo para usuários autenticados com troca de senha obrigatória pendente. */
+export function RequerPrimeiroAcesso() {
+  const { autenticado, carregando, usuario } = useAuth();
+  if (carregando) return <TelaCarregando />;
+  if (!autenticado) return <Navigate to="/login" replace />;
+  if (!usuario?.deveTrocarSenha) return <Navigate to="/inicio" replace />;
   return <Outlet />;
 }
 
@@ -31,9 +41,10 @@ export function RequerGestao() {
   return podeGerir ? <Outlet /> : <Navigate to="/inicio" replace />;
 }
 
-/** Login/cadastro: quem já está logado vai direto para o início. */
+/** Login/cadastro/recuperação: quem já está logado segue para o destino adequado. */
 export function SomenteVisitante() {
-  const { autenticado, carregando } = useAuth();
+  const { autenticado, carregando, usuario } = useAuth();
   if (carregando) return <TelaCarregando />;
-  return autenticado ? <Navigate to="/inicio" replace /> : <Outlet />;
+  if (!autenticado) return <Outlet />;
+  return <Navigate to={usuario?.deveTrocarSenha ? '/primeiro-acesso' : '/inicio'} replace />;
 }

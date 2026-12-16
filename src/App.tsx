@@ -7,6 +7,7 @@ import AdminSetoresPage from './pages/AdminSetoresPage';
 import AdminUsuariosPage from './pages/AdminUsuariosPage';
 import CadastroPage from './pages/CadastroPage';
 import EscalaRodizioPage from './pages/EscalaRodizioPage';
+import EsqueciSenhaPage from './pages/EsqueciSenhaPage';
 import GestorAprovacoesPage from './pages/GestorAprovacoesPage';
 import GestorCalendarioPage from './pages/GestorCalendarioPage';
 import GestorSetorPage from './pages/GestorSetorPage';
@@ -15,8 +16,10 @@ import LoginPage from './pages/LoginPage';
 import MeusPedidosPage from './pages/MeusPedidosPage';
 import NaoEncontradaPage from './pages/NaoEncontradaPage';
 import PerfilPage from './pages/PerfilPage';
+import PrimeiroAcessoPage from './pages/PrimeiroAcessoPage';
+import RedefinirSenhaPage from './pages/RedefinirSenhaPage';
 import SolicitarFeriasPage from './pages/SolicitarFeriasPage';
-import { RequerAdmin, RequerAutenticacao, RequerGestao, SomenteVisitante } from './routes/guards';
+import { RequerAdmin, RequerAutenticacao, RequerGestao, RequerPrimeiroAcesso, SomenteVisitante } from './routes/guards';
 
 export default function App() {
   return (
@@ -25,6 +28,13 @@ export default function App() {
       <Route element={<SomenteVisitante />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/cadastro" element={<CadastroPage />} />
+        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+      </Route>
+
+      {/* Primeiro acesso obrigatório */}
+      <Route element={<RequerPrimeiroAcesso />}>
+        <Route path="/primeiro-acesso" element={<PrimeiroAcessoPage />} />
       </Route>
 
       {/* Autenticado */}
