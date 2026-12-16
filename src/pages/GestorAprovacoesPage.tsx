@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Avatar } from '../components/ui/Avatar';
+import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Select, Textarea } from '../components/ui/Field';
@@ -28,23 +29,45 @@ export default function GestorAprovacoesPage() {
   const [erros, setErros] = useState<Record<number, string>>({});
   const [aRejeitar, setARejeitar] = useState<Ferias | null>(null);
   const [motivo, setMotivo] = useState('');
+  const [excecaoQuorum, setExcecaoQuorum] = useState<{ ferias: Ferias; mensagem: string } | null>(null);
 
   const nomeDoSetor = (id: number) => geridos.find((s) => s.id === id)?.nome;
 
-  async function aprovar(f: Ferias) {
+  async function executarAprovacao(f: Ferias, forcarQuorum: boolean) {
     setProcessando(f.id);
     setErros(({ [f.id]: _, ...resto }) => resto);
     try {
-      await feriasService.aprovar(f.id);
-      toast.sucesso(`Férias de ${f.usuarioNome} aprovadas.`);
+      if (forcarQuorum) {
+        await feriasService.aprovar(f.id, true);
+      } else {
+        await feriasService.aprovar(f.id);
+      }
+      toast.sucesso(
+        forcarQuorum
+          ? `Férias de ${f.usuarioNome} aprovadas com exceção de quórum.`
+          : `Férias de ${f.usuarioNome} aprovadas.`,
+      );
+      setExcecaoQuorum(null);
       fila.recarregar();
     } catch (e) {
       const codigo = codigoDeErro(e);
+      if (codigo === 'QUORUM_MINIMO_VIOLADO' && !forcarQuorum) {
+        setExcecaoQuorum({ ferias: f, mensagem: mensagemDeErro(e) });
+        return;
+      }
       const dica = codigo ? DICA_POR_CODIGO[codigo] : undefined;
       setErros((atual) => ({ ...atual, [f.id]: dica ? `${mensagemDeErro(e)} ${dica}` : mensagemDeErro(e) }));
     } finally {
       setProcessando(null);
     }
+  }
+
+  function clicarAprovar(f: Ferias) {
+    if (f.alertaQuorum) {
+      setExcecaoQuorum({ ferias: f, mensagem: f.alertaQuorum });
+      return;
+    }
+    void executarAprovacao(f, false);
   }
 
   async function rejeitar() {
@@ -98,7 +121,10 @@ export default function GestorAprovacoesPage() {
                 <div className="flex flex-wrap items-center gap-4">
                   <Avatar nome={f.usuarioNome} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{f.usuarioNome}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold">{f.usuarioNome}</p>
+                      {f.cargoNome && <Badge>{f.cargoNome}</Badge>}
+                    </div>
                     <p className="text-sm text-muted">
                       {formatarData(f.dataInicio)} a {formatarData(f.dataFim)} · {plural(f.dias, 'dia', 'dias')}
                       {nomeDoSetor(f.setorId) && geridos.length > 1 && <> · {nomeDoSetor(f.setorId)}</>}
@@ -109,11 +135,16 @@ export default function GestorAprovacoesPage() {
                     <Button variante="secundario" onClick={() => { setARejeitar(f); setMotivo(''); }} disabled={processando === f.id}>
                       <X className="size-4" aria-hidden /> Rejeitar
                     </Button>
-                    <Button onClick={() => aprovar(f)} carregando={processando === f.id}>
+                    <Button onClick={() => clicarAprovar(f)} carregando={processando === f.id}>
                       <Check className="size-4" aria-hidden /> Aprovar
                     </Button>
                   </div>
                 </div>
+                {f.alertaQuorum && (
+                  <Alerta tom="aviso" titulo="Impacto no quórum mínimo da classe">
+                    {f.alertaQuorum}
+                  </Alerta>
+                )}
                 {erros[f.id] && <Alerta tom="erro">{erros[f.id]}</Alerta>}
               </Card>
             </li>
@@ -121,6 +152,37 @@ export default function GestorAprovacoesPage() {
         </ul>
       )}
 
+      {/* Modal confirmar exceção de quórum */}
+      <Modal
+        aberto={excecaoQuorum !== null}
+        titulo="Confirmar aprovação com exceção de quórum?"
+        onFechar={() => setExcecaoQuorum(null)}
+        rodape={
+          <>
+            <Button variante="secundario" onClick={() => setExcecaoQuorum(null)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => excecaoQuorum && void executarAprovacao(excecaoQuorum.ferias, true)}
+              carregando={excecaoQuorum !== null && processando === excecaoQuorum.ferias.id}
+            >
+              Aprovar mesmo assim (exceção)
+            </Button>
+          </>
+        }
+      >
+        {excecaoQuorum && (
+          <div className="space-y-4">
+            <Alerta tom="aviso">{excecaoQuorum.mensagem}</Alerta>
+            <p className="text-sm text-muted">
+              A aprovação de <strong className="text-fg">{excecaoQuorum.ferias.usuarioNome}</strong> ({formatarData(excecaoQuorum.ferias.dataInicio)} a {formatarData(excecaoQuorum.ferias.dataFim)}) ficará registrada como{' '}
+              <strong className="text-fg">exceção de quórum</strong> na trilha de auditoria.
+            </p>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal rejeitar */}
       <Modal
         aberto={aRejeitar !== null}
         titulo="Rejeitar pedido"

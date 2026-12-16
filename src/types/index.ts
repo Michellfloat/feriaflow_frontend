@@ -57,6 +57,8 @@ export interface Ferias {
   decididoPorNome: string | null;
   decididoEm: string | null;
   criadoEm: string;
+  cargoNome?: string | null;
+  alertaQuorum?: string | null;
 }
 
 export interface Disponibilidade {
@@ -66,6 +68,7 @@ export interface Disponibilidade {
   disponivel: boolean;
   codigo: string | null;
   mensagem: string | null;
+  alertaQuorum?: string | null;
 }
 
 export interface PeriodoSaldo {
@@ -172,7 +175,6 @@ export interface Pagina<T> {
   totalPages: number;
 }
 
-/** Corpo de erro da API (RFC 7807 + campos próprios). */
 export interface ProblemaApi {
   status?: number;
   title?: string;
@@ -188,6 +190,18 @@ export interface Cargo {
   nivelHierarquico: number;
   descricao: string | null;
   ativo: boolean;
+}
+
+export interface QuorumCargo {
+  cargoId: number;
+  cargoNome: string;
+  cargoSigla: string;
+  nivelHierarquico: number;
+  quorumMinimo: number;
+  totalAtivos: number;
+  emFeriasHoje: number;
+  ativosHoje: number;
+  abaixoDoQuorumHoje: boolean;
 }
 
 export type StatusSubstituicao = 'ATIVA' | 'CONCLUIDA' | 'CANCELADA';
@@ -267,6 +281,7 @@ export interface PainelRodizioSetor {
   setorNome: string;
   podeGerenciar: boolean;
   cargos: Cargo[];
+  quoruns?: QuorumCargo[];
   ciclosPorTitular: CicloTitular[];
   feriasElegiveis: FeriasRodizioItem[];
   historico: SubstituicaoRodizio[];
