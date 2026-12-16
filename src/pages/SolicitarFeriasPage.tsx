@@ -49,7 +49,7 @@ export default function SolicitarFeriasPage() {
       const lista = await feriadosService.listar(ano);
       setFeriados((atual) => ({ ...atual, ...Object.fromEntries(lista.map((f) => [f.data, f.nome])) }));
     } catch {
-      anosCarregados.current.delete(ano); // tenta de novo na próxima navegação
+      anosCarregados.current.delete(ano);
     }
   }, []);
 
@@ -59,7 +59,6 @@ export default function SolicitarFeriasPage() {
     void carregarAno(ano + 1);
   }, [carregarAno]);
 
-  // Pré-validação com as regras reais do servidor, assim que o intervalo está completo
   const { inicio, fim } = intervalo;
   useEffect(() => {
     setResultado(null);
@@ -86,7 +85,6 @@ export default function SolicitarFeriasPage() {
     };
   }, [inicio, fim]);
 
-  // Saldo "de hoje" para mostrar antes de escolher as datas
   useEffect(() => {
     let ativo = true;
     feriasService
@@ -140,9 +138,16 @@ export default function SolicitarFeriasPage() {
           {completo && verificando && <Carregando texto="Verificando as regras…" />}
 
           {completo && !verificando && resultado?.disponivel && (
-            <Alerta tom="ok" titulo="Período disponível">
-              {plural(resultado.dias, 'dia', 'dias')} de {formatarData(inicio)} a {formatarData(fim)}. Pode enviar a solicitação.
-            </Alerta>
+            <>
+              <Alerta tom="ok" titulo="Período disponível">
+                {plural(resultado.dias, 'dia', 'dias')} de {formatarData(inicio)} a {formatarData(fim)}. Pode enviar a solicitação.
+              </Alerta>
+              {resultado.alertaQuorum && (
+                <Alerta tom="aviso" titulo="Atenção ao quórum mínimo da sua classe">
+                  {resultado.alertaQuorum} Você pode enviar o pedido, mas a aprovação dependerá de exceção do gestor.
+                </Alerta>
+              )}
+            </>
           )}
 
           {completo && !verificando && bloqueado && resultado && (

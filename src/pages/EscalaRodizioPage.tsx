@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowRightLeft,
   CalendarCheck2,
   CheckCircle2,
   Clock,
   Layers,
   RefreshCw,
+  ShieldCheck,
+  SlidersHorizontal,
   UserCheck,
   UserPlus,
   XCircle,
@@ -48,6 +51,12 @@ export default function EscalaRodizioPage() {
     [setorAtivoId],
   );
 
+  // Modal: configurar quórum mínimo
+  const [configurandoQuorum, setConfigurandoQuorum] = useState(false);
+  const [valoresQuorum, setValoresQuorum] = useState<Record<number, string>>({});
+  const [salvandoQuorum, setSalvandoQuorum] = useState(false);
+  const [erroQuorum, setErroQuorum] = useState<string | null>(null);
+
   // Modal: designar substituto
   const [feriasDesignando, setFeriasDesignando] = useState<FeriasRodizioItem | null>(null);
   const [substitutoId, setSubstitutoId] = useState('');
@@ -60,6 +69,41 @@ export default function EscalaRodizioPage() {
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [salvandoCancelamento, setSalvandoCancelamento] = useState(false);
   const [erroCancelamento, setErroCancelamento] = useState<string | null>(null);
+
+  function abrirConfigQuorum() {
+    if (!painel.data) return;
+    const mapa: Record<number, string> = {};
+    for (const q of painel.data.quoruns ?? []) {
+      mapa[q.cargoId] = String(q.quorumMinimo);
+    }
+    setValoresQuorum(mapa);
+    setErroQuorum(null);
+    setConfigurandoQuorum(true);
+  }
+
+  async function salvarConfigQuorum(e: FormEvent) {
+    e.preventDefault();
+    if (!painel.data || setorAtivoId === null) return;
+    setSalvandoQuorum(true);
+    setErroQuorum(null);
+    try {
+      const itens = (painel.data.quoruns ?? []).map((q) => {
+        const parsed = Number(valoresQuorum[q.cargoId] ?? 0);
+        return {
+          cargoId: q.cargoId,
+          quorumMinimo: Number.isFinite(parsed) && parsed >= 0 ? Math.min(1000, Math.floor(parsed)) : 0,
+        };
+      });
+      await rodizioService.atualizarQuorum(setorAtivoId, itens);
+      toast.sucesso('Quórum mínimo por classe atualizado.');
+      setConfigurandoQuorum(false);
+      painel.recarregar();
+    } catch (err) {
+      setErroQuorum(mensagemDeErro(err));
+    } finally {
+      setSalvandoQuorum(false);
+    }
+  }
 
   function abrirDesignacao(item: FeriasRodizioItem) {
     const primeiroDisponivel = item.candidatos.find((c) => c.disponivelNoPeriodo);
@@ -114,12 +158,13 @@ export default function EscalaRodizioPage() {
   }
 
   const dados = painel.data;
+  const quoruns = dados?.quoruns ?? [];
 
   return (
     <>
       <PageHeader
         titulo="Escala Rodízio"
-        descricao="Substituição temporária por hierarquia de classes: apenas cargos inferiores assumem por titulares em férias, com controle de ciclo individual por titular."
+        descricao="Substituição temporária por hierarquia de classes e controle de quórum mínimo ativo por cargo no setor."
       />
 
       {setoresDisp.erro ? (
@@ -180,6 +225,70 @@ export default function EscalaRodizioPage() {
             <Carregando />
           ) : (
             <>
+              {/* Seção 0: Quórum Mínimo por Classe Hierárquica */}
+              {quoruns.length > 0 && (
+                <section aria-labelledby="titulo-quorum-rodizio" className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 id="titulo-quorum-rodizio" className="text-base font-semibold">
+                        Quórum mínimo por classe no setor
+                      </h2>
+                      <p className="text-xs text-muted">
+                        Quantidade mínima de colaboradores ativos (não ausentes por férias) exigida simultaneamente em cada classe.
+                      </p>
+                    </div>
+                    {dados.podeGerenciar && (
+                      <Button variante="secundario" tamanho="sm" onClick={abrirConfigQuorum}>
+                        <SlidersHorizontal className="size-4" aria-hidden /> Configurar quórum
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {quoruns.map((q) => (
+                      <Card key={q.cargoId} className="p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold">{q.cargoNome}</p>
+                            <p className="text-xs text-muted">Nível {q.nivelHierarquico}</p>
+                          </div>
+                          {q.quorumMinimo === 0 ? (
+                            <Badge>Sem mínimo</Badge>
+                          ) : q.abaixoDoQuorumHoje ? (
+                            <Badge tom="aviso">
+                              <AlertTriangle className="mr-1 inline size-3" aria-hidden />
+                              Abaixo hoje
+                            </Badge>
+                          ) : (
+                            <Badge tom="ok">
+                              <ShieldCheck className="mr-1 inline size-3" aria-hidden />
+                              Coberto
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-surface p-2.5 text-center text-xs">
+                          <div>
+                            <p className="text-muted">Mínimo</p>
+                            <p className="mt-0.5 text-sm font-semibold tabular-nums">{q.quorumMinimo}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted">Ativos hoje</p>
+                            <p className="mt-0.5 text-sm font-semibold tabular-nums">
+                              {q.ativosHoje}/{q.totalAtivos}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-muted">Em férias</p>
+                            <p className="mt-0.5 text-sm font-semibold tabular-nums">{q.emFeriasHoje}</p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* Seção 1: Férias aprovadas elegíveis a substituição */}
               <section aria-labelledby="titulo-ferias-rodizio" className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -402,6 +511,45 @@ export default function EscalaRodizioPage() {
           )}
         </div>
       )}
+
+      {/* Modal Configurar Quórum Mínimo */}
+      <Modal
+        aberto={configurandoQuorum}
+        titulo={`Quórum mínimo — ${dados?.setorNome ?? ''}`}
+        onFechar={() => setConfigurandoQuorum(false)}
+        rodape={
+          <>
+            <Button variante="secundario" onClick={() => setConfigurandoQuorum(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="form-quorum-setor" carregando={salvandoQuorum}>
+              Salvar quórum
+            </Button>
+          </>
+        }
+      >
+        <form id="form-quorum-setor" onSubmit={salvarConfigQuorum} className="space-y-4">
+          {erroQuorum && <Alerta tom="erro">{erroQuorum}</Alerta>}
+          <p className="text-xs text-muted">
+            Defina quantos colaboradores ativos de cada classe devem permanecer trabalhando no setor (0 = sem restrição).
+          </p>
+          <div className="space-y-3">
+            {quoruns.map((q) => (
+              <div key={q.cargoId} className="rounded-lg border border-border bg-surface p-3">
+                <Input
+                  rotulo={`${q.cargoNome} (ativos no setor: ${q.totalAtivos})`}
+                  type="number"
+                  min={0}
+                  max={1000}
+                  inputMode="numeric"
+                  value={valoresQuorum[q.cargoId] ?? '0'}
+                  onChange={(e) => setValoresQuorum((prev) => ({ ...prev, [q.cargoId]: e.target.value }))}
+                />
+              </div>
+            ))}
+          </div>
+        </form>
+      </Modal>
 
       {/* Modal Designar Substituto */}
       <Modal
