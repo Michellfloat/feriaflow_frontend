@@ -4,12 +4,6 @@ import { authService } from '../services/auth';
 import { setoresService } from '../services/setores';
 import type { LoginResponse, Setor, Usuario } from '../types';
 
-/**
- * Arquitetura de sessão:
- *  - Access token (JWT, 15 min): mantido EXCLUSIVAMENTE em memória (ref) — inacessível via XSS em storage.
- *  - Refresh token (opaco, rotativo): mantido em cookie HttpOnly (ff_refresh) gerenciado pelo back-end.
- *  - Ao recarregar a página (F5), POST /api/auth/refresh restaura o access token e os dados atuais do usuário.
- */
 const CHAVE_LEGADA = 'feriaflow.sessao';
 
 function limparStorageLegado() {
@@ -27,10 +21,12 @@ interface AuthContextValue {
   geridos: Setor[];
   carregando: boolean;
   autenticado: boolean;
+  deveTrocarSenha: boolean;
   ehAdmin: boolean;
   podeGerir: boolean;
   login: (email: string, senha: string, lembrar: boolean) => Promise<void>;
   registrar: (dados: { nome: string; email: string; senha: string; confirmarSenha: string }) => Promise<void>;
+  concluirPrimeiroAcesso: (novaSenha: string, confirmarSenha: string) => Promise<void>;
   logout: () => void;
   atualizarUsuario: (usuario: Usuario) => void;
   recarregarGeridos: () => Promise<void>;
@@ -109,7 +105,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restaura a sessão ao abrir o app via cookie HttpOnly (/api/auth/refresh)
   useEffect(() => {
     limparStorageLegado();
     configurarAuth(() => tokenRef.current, limparEstadoLocal, renovarSilencioso);
@@ -141,7 +136,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       configurarAuth(() => tokenRef.current, limparEstadoLocal, renovarSilencioso);
       tokenRef.current = resposta.token;
       agendarRenovacao(resposta.expiraEm);
-      await recarregarGeridos(); // o menu de gestão já nasce correto
+      if (resposta.usuario.deveTrocarSenha) {
+        setGeridos([]);
+      } else {
+        await recarregarGeridos();
+      }
       setUsuario(resposta.usuario);
     },
     [agendarRenovacao, limparEstadoLocal, recarregarGeridos, renovarSilencioso],
@@ -163,6 +162,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [iniciarSessao],
   );
 
+  const concluirPrimeiroAcesso = useCallback(
+    async (novaSenha: string, confirmarSenha: string) => {
+      const atualizado = await authService.primeiroAcesso(novaSenha, confirmarSenha);
+      setUsuario(atualizado);
+      await recarregarGeridos();
+    },
+    [recarregarGeridos],
+  );
+
   const logout = useCallback(() => {
     limparEstadoLocal();
     void authService.logout().catch(() => undefined);
@@ -174,15 +182,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       geridos,
       carregando,
       autenticado: usuario !== null,
+      deveTrocarSenha: Boolean(usuario?.deveTrocarSenha),
       ehAdmin: usuario?.perfil === 'ADMIN',
       podeGerir: geridos.length > 0,
       login,
       registrar,
+      concluirPrimeiroAcesso,
       logout,
       atualizarUsuario: setUsuario,
       recarregarGeridos,
     }),
-    [usuario, geridos, carregando, login, registrar, logout, recarregarGeridos],
+    [usuario, geridos, carregando, login, registrar, concluirPrimeiroAcesso, logout, recarregarGeridos],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

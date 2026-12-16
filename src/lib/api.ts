@@ -11,10 +11,6 @@ let aoNaoAutorizado: () => void = () => {};
 let renovarToken: (() => Promise<string | null>) | null = null;
 let promessaRefresh: Promise<string | null> | null = null;
 
-/**
- * O AuthContext registra aqui como ler o access token em memória, como renová-lo via cookie HttpOnly
- * (/api/auth/refresh) e o que fazer quando a sessão não puder mais ser recuperada.
- */
 export function configurarAuth(
   ler: () => string | null,
   naoAutorizado: () => void,
@@ -46,7 +42,9 @@ function ehRotaDeSessao(url?: string): boolean {
     url.includes('/api/auth/login') ||
     url.includes('/api/auth/registrar') ||
     url.includes('/api/auth/refresh') ||
-    url.includes('/api/auth/logout')
+    url.includes('/api/auth/logout') ||
+    url.includes('/api/auth/esqueci-senha') ||
+    url.includes('/api/auth/redefinir-senha')
   );
 }
 

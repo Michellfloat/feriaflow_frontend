@@ -18,6 +18,7 @@ export interface Usuario {
   /** data URI; só vem em /auth/me e no login */
   foto: string | null;
   criadoEm: string;
+  deveTrocarSenha?: boolean;
 }
 
 export interface LoginResponse {
@@ -129,6 +130,8 @@ export interface Delegacao {
 }
 
 export type AcaoAuditoria =
+  | 'LOGIN_SUCESSO' | 'LOGIN_FALHA' | 'SENHA_ALTERADA'
+  | 'PRIMEIRO_ACESSO_CONCLUIDO' | 'RECUPERACAO_SENHA_SOLICITADA' | 'RECUPERACAO_SENHA_CONCLUIDA'
   | 'FERIAS_SOLICITADA' | 'FERIAS_CANCELADA' | 'FERIAS_APROVADA' | 'FERIAS_REJEITADA'
   | 'LIMITE_ALTERADO' | 'GESTOR_DEFINIDO' | 'SETOR_CRIADO' | 'SETOR_ATUALIZADO' | 'SETOR_EXCLUIDO'
   | 'USUARIO_CRIADO' | 'USUARIO_REGISTRADO' | 'USUARIO_ATUALIZADO' | 'SENHA_REDEFINIDA'
@@ -146,6 +149,7 @@ export interface RegistroAuditoria {
   entidadeId: number | null;
   setorId: number | null;
   detalhes: string | null;
+  ipOrigem?: string | null;
 }
 
 export interface LinhaRelatorio {
@@ -176,6 +180,7 @@ export interface ProblemaApi {
   codigo?: string;
   erros?: Record<string, string>;
 }
+
 export interface Cargo {
   id: number;
   nome: string;
