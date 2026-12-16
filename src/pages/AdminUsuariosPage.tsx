@@ -16,6 +16,7 @@ import { formatarData, hojeISO } from '../lib/dates';
 import { errosDeCampo, mensagemDeErro } from '../lib/errors';
 import { PERFIL_ROTULO, plural } from '../lib/format';
 import { avaliarSenha } from '../lib/password';
+import { cargosService } from '../services/cargos';
 import { setoresService } from '../services/setores';
 import { usuariosService } from '../services/usuarios';
 import type { Perfil, Usuario } from '../types';
@@ -29,15 +30,26 @@ interface Formulario {
   senha: string;
   perfil: Perfil;
   setorId: string;
+  cargoId: string;
   dataAdmissao: string;
   ativo: boolean;
 }
 
-const VAZIO: Formulario = { nome: '', email: '', senha: '', perfil: 'COLABORADOR', setorId: '', dataAdmissao: '', ativo: true };
+const VAZIO: Formulario = {
+  nome: '',
+  email: '',
+  senha: '',
+  perfil: 'COLABORADOR',
+  setorId: '',
+  cargoId: '',
+  dataAdmissao: '',
+  ativo: true,
+};
 
 export default function AdminUsuariosPage() {
   const toast = useToast();
   const setores = useAsync(() => setoresService.listar(), []);
+  const cargos = useAsync(() => cargosService.listarAtivos(), []);
 
   // filtros
   const [busca, setBusca] = useState('');
@@ -95,6 +107,7 @@ export default function AdminUsuariosPage() {
             senha: '',
             perfil: alvo.perfil,
             setorId: alvo.setorId ? String(alvo.setorId) : '',
+            cargoId: alvo.cargoId ? String(alvo.cargoId) : '',
             dataAdmissao: alvo.dataAdmissao ?? '',
             ativo: alvo.ativo,
           },
@@ -119,6 +132,7 @@ export default function AdminUsuariosPage() {
       email: form.email.trim(),
       perfil: form.perfil,
       setorId: form.setorId ? Number(form.setorId) : null,
+      cargoId: form.cargoId ? Number(form.cargoId) : null,
       dataAdmissao: form.dataAdmissao || null,
     };
     try {
@@ -161,7 +175,7 @@ export default function AdminUsuariosPage() {
     <>
       <PageHeader
         titulo="Colaboradores"
-        descricao="Cadastre pessoas, vincule cada uma ao seu setor e informe a data de admissão (base do cálculo de férias pela CLT)."
+        descricao="Cadastre pessoas, vincule cada uma ao seu setor, defina o cargo/classe hierárquica e informe a data de admissão."
         acoes={
           <Button onClick={() => abrir('novo')}>
             <Plus className="size-4" aria-hidden /> Novo colaborador
@@ -210,12 +224,13 @@ export default function AdminUsuariosPage() {
       ) : (
         <div className="space-y-3">
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[52rem] text-left text-sm">
+            <table className="w-full min-w-[58rem] text-left text-sm">
               <thead className="border-b border-border bg-surface text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">Pessoa</th>
                   <th className="px-4 py-3 font-medium">Perfil</th>
                   <th className="px-4 py-3 font-medium">Setor</th>
+                  <th className="px-4 py-3 font-medium">Cargo / Classe</th>
                   <th className="px-4 py-3 font-medium">Admissão</th>
                   <th className="px-4 py-3 font-medium">Situação</th>
                   <th className="px-4 py-3 text-right font-medium">Ações</th>
@@ -235,6 +250,9 @@ export default function AdminUsuariosPage() {
                     </td>
                     <td className="px-4 py-3">{PERFIL_ROTULO[u.perfil]}</td>
                     <td className="px-4 py-3">{u.setorNome ?? <Badge tom="aviso">Sem setor</Badge>}</td>
+                    <td className="px-4 py-3">
+                      {u.cargoNome ? <Badge>{u.cargoNome}</Badge> : <span className="text-xs text-muted">—</span>}
+                    </td>
                     <td className="px-4 py-3 tabular-nums">{formatarData(u.dataAdmissao)}</td>
                     <td className="px-4 py-3">{u.ativo ? <Badge tom="ok">Ativo</Badge> : <Badge>Inativo</Badge>}</td>
                     <td className="px-4 py-3">
@@ -297,6 +315,19 @@ export default function AdminUsuariosPage() {
               ))}
             </Select>
           </div>
+          <Select
+            rotulo="Cargo / Classe (Escala Rodízio)"
+            value={form.cargoId}
+            onChange={(e) => campo('cargoId', e.target.value)}
+            dica="Define a hierarquia para substituições temporárias em férias (ex.: Classe II/III assumem Classe I)."
+          >
+            <option value="">Sem cargo hierárquico</option>
+            {(cargos.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome} (Nível {c.nivelHierarquico})
+              </option>
+            ))}
+          </Select>
           <Input
             rotulo="Data de admissão"
             type="date"

@@ -5,6 +5,10 @@ export interface ConfigPublica {
   registroPublico: boolean;
 }
 
+export interface MensagemResponse {
+  mensagem: string;
+}
+
 export const authService = {
   config: () => api.get<ConfigPublica>('/api/auth/config').then((r) => r.data),
   login: (email: string, senha: string, lembrar = false) =>
@@ -19,4 +23,10 @@ export const authService = {
   removerFoto: () => api.delete<Usuario>('/api/auth/me/foto').then((r) => r.data),
   alterarSenha: (senhaAtual: string, novaSenha: string) =>
     api.post<void>('/api/auth/alterar-senha', { senhaAtual, novaSenha }).then(() => undefined),
+  primeiroAcesso: (novaSenha: string, confirmarSenha: string) =>
+    api.post<Usuario>('/api/auth/primeiro-acesso', { novaSenha, confirmarSenha }).then((r) => r.data),
+  esqueciSenha: (email: string) =>
+    api.post<MensagemResponse>('/api/auth/esqueci-senha', { email }).then((r) => r.data),
+  redefinirSenha: (token: string, novaSenha: string, confirmarSenha: string) =>
+    api.post<MensagemResponse>('/api/auth/redefinir-senha', { token, novaSenha, confirmarSenha }).then((r) => r.data),
 };

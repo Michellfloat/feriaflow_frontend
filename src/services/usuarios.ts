@@ -15,6 +15,7 @@ export interface DadosUsuario {
   email: string;
   perfil: Perfil;
   setorId: number | null;
+  cargoId?: number | null;
   dataAdmissao: string | null;
 }
 

@@ -14,6 +14,12 @@ export const PERFIL_ROTULO: Record<Perfil, string> = {
 };
 
 export const ACAO_ROTULO: Record<AcaoAuditoria, string> = {
+  LOGIN_SUCESSO: 'Login realizado',
+  LOGIN_FALHA: 'Falha de login',
+  SENHA_ALTERADA: 'Senha alterada',
+  PRIMEIRO_ACESSO_CONCLUIDO: 'Primeiro acesso concluído',
+  RECUPERACAO_SENHA_SOLICITADA: 'Recuperação solicitada',
+  RECUPERACAO_SENHA_CONCLUIDA: 'Senha recuperada',
   FERIAS_SOLICITADA: 'Férias solicitadas',
   FERIAS_CANCELADA: 'Férias canceladas',
   FERIAS_APROVADA: 'Férias aprovadas',
@@ -32,6 +38,10 @@ export const ACAO_ROTULO: Record<AcaoAuditoria, string> = {
   FERIADO_CRIADO: 'Feriado criado',
   FERIADO_REMOVIDO: 'Feriado removido',
   TOKEN_REUTILIZADO: 'Token reutilizado',
+  CARGO_CRIADO: 'Cargo criado',
+  CARGO_ATUALIZADO: 'Cargo atualizado',
+  RODIZIO_DESIGNADO: 'Substituição de rodízio designada',
+  RODIZIO_CANCELADO: 'Substituição de rodízio cancelada',
 };
 
 export const plural = (n: number, singular: string, pluralForma: string): string =>
@@ -50,4 +60,5 @@ export const DICA_POR_CODIGO: Record<string, string> = {
   LIMITE_SETOR_ATINGIDO: 'O setor já atingiu o limite de pessoas de férias ao mesmo tempo nesse período. Escolha outras datas.',
   PERIODO_SOBREPOSTO: 'Você já tem uma solicitação pendente ou aprovada que se sobrepõe a essas datas.',
   INICIO_VEDADO: 'Pela CLT, as férias não podem começar nos 2 dias que antecedem feriado ou fim de semana.',
+  TROCA_SENHA_OBRIGATORIA: 'Defina uma nova senha no primeiro acesso antes de utilizar o sistema.',
 };

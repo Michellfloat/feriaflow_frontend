@@ -57,7 +57,14 @@ export default function LoginPage() {
       <form onSubmit={enviar} className="space-y-4" noValidate>
         {erro && <Alerta tom="erro">{erro}</Alerta>}
         <Input rotulo="E-mail" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <CampoSenha rotulo="Senha" autoComplete="current-password" required valor={senha} onMudar={setSenha} />
+        <div className="space-y-1.5">
+          <CampoSenha rotulo="Senha" autoComplete="current-password" required valor={senha} onMudar={setSenha} />
+          <div className="flex justify-end">
+            <Link to="/esqueci-senha" className="text-xs font-medium text-brand hover:underline">
+              Esqueci minha senha
+            </Link>
+          </div>
+        </div>
         <Checkbox rotulo="Manter conectado neste dispositivo" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
         <Button type="submit" className="w-full" carregando={enviando} disabled={!email.trim() || !senha}>
           Entrar

@@ -4,6 +4,7 @@ import type { AcaoAuditoria, Pagina, RegistroAuditoria } from '../types';
 export interface FiltroAuditoria {
   acao?: AcaoAuditoria;
   setorId?: number;
+  busca?: string;
   de?: string;
   ate?: string;
   page?: number;
