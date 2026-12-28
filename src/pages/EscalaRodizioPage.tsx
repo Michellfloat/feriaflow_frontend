@@ -159,6 +159,10 @@ export default function EscalaRodizioPage() {
 
   const dados = painel.data;
   const quoruns = dados?.quoruns ?? [];
+  const quorunsAcimaEfetivo = quoruns.filter((q) => {
+    const parsed = Number(valoresQuorum[q.cargoId] ?? 0);
+    return Number.isFinite(parsed) && Math.floor(parsed) > q.totalAtivos;
+  });
 
   return (
     <>
@@ -533,6 +537,11 @@ export default function EscalaRodizioPage() {
           <p className="text-xs text-muted">
             Defina quantos colaboradores ativos de cada classe devem permanecer trabalhando no setor (0 = sem restrição).
           </p>
+          {quorunsAcimaEfetivo.length > 0 && (
+            <Alerta tom="aviso" titulo="Quórum maior que o efetivo atual">
+              {quorunsAcimaEfetivo.map((q) => q.cargoNome).join(', ')} está com mínimo acima do total de colaboradores ativos no setor. Todo pedido dessa classe exigirá aprovação com exceção enquanto o efetivo não aumentar.
+            </Alerta>
+          )}
           <div className="space-y-3">
             {quoruns.map((q) => (
               <div key={q.cargoId} className="rounded-lg border border-border bg-surface p-3">

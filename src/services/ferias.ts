@@ -15,10 +15,13 @@ export const feriasService = {
 
   pendentes: (setorId?: number) =>
     api.get<Ferias[]>('/api/ferias/pendentes', { params: { setorId } }).then((r) => r.data),
-  aprovar: (id: number, forcarQuorum = false) =>
-    api
-      .patch<Ferias>(`/api/ferias/${id}/aprovar`, null, forcarQuorum ? { params: { forcarQuorum: true } } : undefined)
-      .then((r) => r.data),
+  aprovar: (id: number, forcarQuorum = false, justificativaQuorum?: string) => {
+    const justLimpa = justificativaQuorum?.trim();
+    const params = forcarQuorum
+      ? { forcarQuorum: true, ...(justLimpa ? { justificativaQuorum: justLimpa } : {}) }
+      : undefined;
+    return api.patch<Ferias>(`/api/ferias/${id}/aprovar`, null, params ? { params } : undefined).then((r) => r.data);
+  },
   rejeitar: (id: number, motivo: string) =>
     api.patch<Ferias>(`/api/ferias/${id}/rejeitar`, { motivo }).then((r) => r.data),
   calendario: (setorId: number, inicio: string, fim: string) =>

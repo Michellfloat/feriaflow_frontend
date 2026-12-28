@@ -18,6 +18,8 @@ import { feriasService } from '../services/ferias';
 import type { Ferias } from '../types';
 
 const MOTIVO_MAX = 500;
+const JUSTIFICATIVA_QUORUM_MIN = 10;
+const JUSTIFICATIVA_QUORUM_MAX = 500;
 
 export default function GestorAprovacoesPage() {
   const { geridos } = useAuth();
@@ -30,15 +32,30 @@ export default function GestorAprovacoesPage() {
   const [aRejeitar, setARejeitar] = useState<Ferias | null>(null);
   const [motivo, setMotivo] = useState('');
   const [excecaoQuorum, setExcecaoQuorum] = useState<{ ferias: Ferias; mensagem: string } | null>(null);
+  const [justificativaQuorum, setJustificativaQuorum] = useState('');
+  const [erroExcecaoQuorum, setErroExcecaoQuorum] = useState<string | null>(null);
 
   const nomeDoSetor = (id: number) => geridos.find((s) => s.id === id)?.nome;
 
+  function abrirModalExcecao(ferias: Ferias, mensagem: string) {
+    setExcecaoQuorum({ ferias, mensagem });
+    setJustificativaQuorum('');
+    setErroExcecaoQuorum(null);
+  }
+
   async function executarAprovacao(f: Ferias, forcarQuorum: boolean) {
+    const justLimpa = justificativaQuorum.trim();
+    if (forcarQuorum && justLimpa.length < JUSTIFICATIVA_QUORUM_MIN) {
+      setErroExcecaoQuorum(`Informe uma justificativa com pelo menos ${JUSTIFICATIVA_QUORUM_MIN} caracteres.`);
+      return;
+    }
+
     setProcessando(f.id);
     setErros(({ [f.id]: _, ...resto }) => resto);
+    setErroExcecaoQuorum(null);
     try {
       if (forcarQuorum) {
-        await feriasService.aprovar(f.id, true);
+        await feriasService.aprovar(f.id, true, justLimpa);
       } else {
         await feriasService.aprovar(f.id);
       }
@@ -48,11 +65,16 @@ export default function GestorAprovacoesPage() {
           : `Férias de ${f.usuarioNome} aprovadas.`,
       );
       setExcecaoQuorum(null);
+      setJustificativaQuorum('');
       fila.recarregar();
     } catch (e) {
       const codigo = codigoDeErro(e);
       if (codigo === 'QUORUM_MINIMO_VIOLADO' && !forcarQuorum) {
-        setExcecaoQuorum({ ferias: f, mensagem: mensagemDeErro(e) });
+        abrirModalExcecao(f, mensagemDeErro(e));
+        return;
+      }
+      if (forcarQuorum) {
+        setErroExcecaoQuorum(mensagemDeErro(e));
         return;
       }
       const dica = codigo ? DICA_POR_CODIGO[codigo] : undefined;
@@ -64,7 +86,7 @@ export default function GestorAprovacoesPage() {
 
   function clicarAprovar(f: Ferias) {
     if (f.alertaQuorum) {
-      setExcecaoQuorum({ ferias: f, mensagem: f.alertaQuorum });
+      abrirModalExcecao(f, f.alertaQuorum);
       return;
     }
     void executarAprovacao(f, false);
@@ -165,6 +187,7 @@ export default function GestorAprovacoesPage() {
             <Button
               onClick={() => excecaoQuorum && void executarAprovacao(excecaoQuorum.ferias, true)}
               carregando={excecaoQuorum !== null && processando === excecaoQuorum.ferias.id}
+              disabled={justificativaQuorum.trim().length < JUSTIFICATIVA_QUORUM_MIN}
             >
               Aprovar mesmo assim (exceção)
             </Button>
@@ -174,10 +197,19 @@ export default function GestorAprovacoesPage() {
         {excecaoQuorum && (
           <div className="space-y-4">
             <Alerta tom="aviso">{excecaoQuorum.mensagem}</Alerta>
+            {erroExcecaoQuorum && <Alerta tom="erro">{erroExcecaoQuorum}</Alerta>}
             <p className="text-sm text-muted">
               A aprovação de <strong className="text-fg">{excecaoQuorum.ferias.usuarioNome}</strong> ({formatarData(excecaoQuorum.ferias.dataInicio)} a {formatarData(excecaoQuorum.ferias.dataFim)}) ficará registrada como{' '}
               <strong className="text-fg">exceção de quórum</strong> na trilha de auditoria.
             </p>
+            <Textarea
+              rotulo="Justificativa da exceção de quórum"
+              dica={`Obrigatória (mínimo ${JUSTIFICATIVA_QUORUM_MIN} caracteres). ${justificativaQuorum.length}/${JUSTIFICATIVA_QUORUM_MAX}.`}
+              maxLength={JUSTIFICATIVA_QUORUM_MAX}
+              value={justificativaQuorum}
+              onChange={(e) => setJustificativaQuorum(e.target.value)}
+              placeholder="Ex.: cobertura assegurada temporariamente por outra equipe"
+            />
           </div>
         )}
       </Modal>

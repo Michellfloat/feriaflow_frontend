@@ -14,7 +14,7 @@ vi.mock('../context/AuthContext', () => ({
 }));
 
 describe('Quórum mínimo na fila de aprovações', () => {
-  it('exige confirmação explícita quando a solicitação possui alerta de quórum mínimo', async () => {
+  it('exige confirmação e justificativa mínima de 10 caracteres quando há alerta de quórum', async () => {
     const user = userEvent.setup();
     vi.spyOn(feriasService, 'pendentes').mockResolvedValue([
       {
@@ -54,9 +54,20 @@ describe('Quórum mínimo na fila de aprovações', () => {
     await user.click(screen.getByRole('button', { name: /^aprovar$/i }));
     expect(await screen.findByRole('dialog', { name: /confirmar aprovação com exceção de quórum/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /aprovar mesmo assim \(exceção\)/i }));
+    const btnConfirmar = screen.getByRole('button', { name: /aprovar mesmo assim \(exceção\)/i });
+    expect(btnConfirmar).toBeDisabled();
+
+    const campoJustificativa = screen.getByLabelText(/justificativa da exceção de quórum/i);
+    await user.type(campoJustificativa, 'Urgente');
+    expect(btnConfirmar).toBeDisabled();
+
+    await user.clear(campoJustificativa);
+    await user.type(campoJustificativa, 'Cobertura garantida pela equipe vizinha');
+    expect(btnConfirmar).toBeEnabled();
+
+    await user.click(btnConfirmar);
     await waitFor(() => {
-      expect(aprovarSpy).toHaveBeenCalledWith(77, true);
+      expect(aprovarSpy).toHaveBeenCalledWith(77, true, 'Cobertura garantida pela equipe vizinha');
     });
   });
 });
