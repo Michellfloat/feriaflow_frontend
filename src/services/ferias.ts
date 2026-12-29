@@ -1,5 +1,5 @@
 import { api } from '../lib/api';
-import type { CalendarioSetor, Disponibilidade, Ferias, SaldoFerias, StatusFerias } from '../types';
+import type { CalendarioQuorumSetor, CalendarioSetor, Disponibilidade, Ferias, SaldoFerias, StatusFerias } from '../types';
 import { baixar } from './arquivos';
 
 export const feriasService = {
@@ -26,6 +26,8 @@ export const feriasService = {
     api.patch<Ferias>(`/api/ferias/${id}/rejeitar`, { motivo }).then((r) => r.data),
   calendario: (setorId: number, inicio: string, fim: string) =>
     api.get<CalendarioSetor>(`/api/setores/${setorId}/calendario`, { params: { inicio, fim } }).then((r) => r.data),
+  calendarioQuorum: (setorId: number, inicio: string, fim: string) =>
+    api.get<CalendarioQuorumSetor>(`/api/setores/${setorId}/calendario/quorum`, { params: { inicio, fim } }).then((r) => r.data),
 
   baixarIcsDoPedido: (id: number) => baixar(`/api/ferias/${id}/ics`, {}, `ferias-${id}.ics`),
   baixarIcsMinhas: () => baixar('/api/ferias/minhas.ics', {}, 'minhas-ferias.ics'),

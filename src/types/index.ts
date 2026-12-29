@@ -120,6 +120,50 @@ export interface CalendarioSetor {
   feriados: Feriado[];
 }
 
+export interface QuorumResumoCargoCalendario {
+  cargoId: number;
+  cargoNome: string;
+  cargoSigla: string;
+  nivelHierarquico: number;
+  quorumMinimo: number;
+  totalAtivos: number;
+  diasAbaixoQuorum: number;
+  diasRiscoPendente: number;
+}
+
+export interface QuorumCargoNoDia {
+  cargoId: number;
+  cargoNome: string;
+  cargoSigla: string;
+  nivelHierarquico: number;
+  quorumMinimo: number;
+  totalAtivos: number;
+  emFeriasAprovadas: number;
+  pendentes: number;
+  ativosRestantes: number;
+  ativosSeTodasAprovadas: number;
+  abaixoQuorum: boolean;
+  riscoPendente: boolean;
+  ausentesAprovados: string[];
+  ausentesPendentes: string[];
+}
+
+export interface QuorumDiaCalendario {
+  data: string;
+  possuiViolacao: boolean;
+  possuiRiscoPendente: boolean;
+  cargos: QuorumCargoNoDia[];
+}
+
+export interface CalendarioQuorumSetor {
+  setorId: number;
+  setorNome: string;
+  inicio: string;
+  fim: string;
+  cargos: QuorumResumoCargoCalendario[];
+  dias: QuorumDiaCalendario[];
+}
+
 export interface Delegacao {
   id: number;
   setorId: number;

@@ -13,3 +13,10 @@
 - **`src/pages/SolicitarFeriasPage.tsx`:** exibe aviso de concorrência pendente na mesma classe quando não há violação rígida de quórum.
 - **`src/pages/GestorAprovacoesPage.tsx`:** exibe aviso de concorrência pendente no card sem bloquear a aprovação direta (exceção continua restrita ao `alertaQuorum`).
 - **Testes:** `src/test/QuorumRodizio.test.tsx` ampliado com teste de concorrência pendente e `vi.restoreAllMocks()` em `afterEach`.
+
+## P3 — Quórum Visível no Calendário do Setor (29/12/2026)
+
+- **`src/types/index.ts` e `src/services/ferias.ts`:** contratos de quórum no calendário e método `feriasService.calendarioQuorum`.
+- **`src/components/QuorumCalendarioPainel.tsx`:** resumo por classe, filtro por cargo, indicador diário (crítico/risco/coberto) e detalhe com nomes dos ausentes.
+- **`src/pages/GestorCalendarioPage.tsx`:** painel integrado ao setor e mês selecionados.
+- **Testes:** novo `src/test/QuorumCalendario.test.tsx`.

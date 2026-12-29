@@ -14,6 +14,7 @@ import { plural } from '../lib/format';
 import { feriasService } from '../services/ferias';
 import { setoresService } from '../services/setores';
 
+import { QuorumCalendarioPainel } from '../components/QuorumCalendarioPainel';
 export default function GestorCalendarioPage() {
   const toast = useToast();
   const { setor, setores, selecionar } = useSetorSelecionado();
@@ -105,6 +106,12 @@ export default function GestorCalendarioPage() {
             limite={dados.limiteSimultaneo}
             membros={membros.data ?? []}
           />
+        </div>
+      )}
+    
+      {setor && (
+        <div className="mt-6">
+          <QuorumCalendarioPainel setorId={setor.id} inicio={inicio} fim={fim} />
         </div>
       )}
     </>
