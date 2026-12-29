@@ -332,3 +332,41 @@ export interface PainelRodizioSetor {
   feriasElegiveis: FeriasRodizioItem[];
   historico: SubstituicaoRodizio[];
 }
+
+export type NivelRiscoFerias = 'VENCIDO' | 'CRITICO' | 'ALERTA' | 'ATENCAO';
+
+export interface ItemRiscoFerias {
+  usuarioId: number;
+  usuarioNome: string;
+  usuarioEmail: string;
+  setorId: number | null;
+  setorNome: string | null;
+  cargoId: number | null;
+  cargoNome: string | null;
+  aquisitivoInicio: string;
+  aquisitivoFim: string;
+  concessivoFim: string;
+  diasParaVencer: number;
+  nivel: NivelRiscoFerias;
+  direitoDias: number;
+  aprovados: number;
+  pendentes: number;
+  saldo: number;
+  fracoes: number;
+  coberturaPendente: boolean;
+}
+
+export interface RiscoFeriasResponse {
+  referencia: string;
+  diasLimite: number;
+  cltHabilitada: boolean;
+  totalColaboradoresAvaliados: number;
+  totalSemDataAdmissao: number;
+  totalVencidos: number;
+  totalCriticos: number;
+  totalAlerta: number;
+  totalAtencao: number;
+  totalEmRisco: number;
+  totalComPendente: number;
+  itens: ItemRiscoFerias[];
+}

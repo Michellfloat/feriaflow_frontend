@@ -20,3 +20,10 @@
 - **`src/components/QuorumCalendarioPainel.tsx`:** resumo por classe, filtro por cargo, indicador diário (crítico/risco/coberto) e detalhe com nomes dos ausentes.
 - **`src/pages/GestorCalendarioPage.tsx`:** painel integrado ao setor e mês selecionados.
 - **Testes:** novo `src/test/QuorumCalendario.test.tsx`.
+
+## P4 — Painel de Risco de Férias / Período Concessivo (29/12/2026)
+
+- **`src/types/index.ts` e `src/services/riscoFerias.ts`:** contratos e chamada para `GET /api/ferias/risco-vencimento`.
+- **`src/pages/RiscoFeriasPage.tsx`:** KPIs de severidade, filtros (setor, janela, nível, busca, apenas sem cobertura pendente) e exportação CSV UTF-8 BOM com `;` e proteção contra injeção de fórmula.
+- **`src/App.tsx` e `src/components/NavBar.tsx`:** rota protegida `/gestor/risco-ferias` e link no menu de gestão.
+- **Testes:** novo `src/test/RiscoFeriasPage.test.tsx`.

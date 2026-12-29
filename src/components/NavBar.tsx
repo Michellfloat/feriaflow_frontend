@@ -107,6 +107,7 @@ export function BarraDeNavegacao() {
         { para: '/gestor/calendario', rotulo: 'Calendário da equipe' },
         { para: '/gestor/aprovacoes', rotulo: 'Fila de aprovações', contador: pendentes.data ?? 0 },
         { para: '/gestor/setor', rotulo: 'Configuração do setor' },
+        { para: '/gestor/risco-ferias', rotulo: 'Risco de férias' },
       ]
     : [];
   const admin: Item[] = ehAdmin

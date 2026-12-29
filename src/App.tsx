@@ -11,6 +11,7 @@ import EsqueciSenhaPage from './pages/EsqueciSenhaPage';
 import GestorAprovacoesPage from './pages/GestorAprovacoesPage';
 import GestorCalendarioPage from './pages/GestorCalendarioPage';
 import GestorSetorPage from './pages/GestorSetorPage';
+import RiscoFeriasPage from './pages/RiscoFeriasPage';
 import InicioPage from './pages/InicioPage';
 import LoginPage from './pages/LoginPage';
 import MeusPedidosPage from './pages/MeusPedidosPage';
@@ -51,6 +52,7 @@ export default function App() {
             <Route path="/gestor/calendario" element={<GestorCalendarioPage />} />
             <Route path="/gestor/aprovacoes" element={<GestorAprovacoesPage />} />
             <Route path="/gestor/setor" element={<GestorSetorPage />} />
+            <Route path="/gestor/risco-ferias" element={<RiscoFeriasPage />} />
           </Route>
 
           {/* RH / Diretoria */}
