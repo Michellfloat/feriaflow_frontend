@@ -1,0 +1,15 @@
+# Registro de Melhorias — Front-End
+
+## P1 — Integridade, Auditoria e Performance do Quórum/Rodízio (28/12/2026)
+
+- **`src/services/ferias.ts`:** envia `justificativaQuorum` opcional junto de `forcarQuorum=true` em `PATCH /api/ferias/{id}/aprovar`.
+- **`src/pages/GestorAprovacoesPage.tsx`:** exige justificativa mínima de 10 caracteres (máx. 500) no modal de exceção de quórum e exibe erros retornados pela API dentro do próprio modal.
+- **`src/pages/EscalaRodizioPage.tsx`:** alerta no modal de configuração quando o quórum mínimo digitado supera o total de colaboradores ativos da classe no setor.
+- **Testes:** `src/test/QuorumRodizio.test.tsx` atualizado para validar o bloqueio do botão com justificativa curta e o envio completo ao backend.
+
+## P2 — Concorrência de Solicitações PENDENTE (29/12/2026)
+
+- **`src/types/index.ts`:** adicionado `alertaConcorrencia?: string | null` em `Ferias` e `Disponibilidade`.
+- **`src/pages/SolicitarFeriasPage.tsx`:** exibe aviso de concorrência pendente na mesma classe quando não há violação rígida de quórum.
+- **`src/pages/GestorAprovacoesPage.tsx`:** exibe aviso de concorrência pendente no card sem bloquear a aprovação direta (exceção continua restrita ao `alertaQuorum`).
+- **Testes:** `src/test/QuorumRodizio.test.tsx` ampliado com teste de concorrência pendente e `vi.restoreAllMocks()` em `afterEach`.

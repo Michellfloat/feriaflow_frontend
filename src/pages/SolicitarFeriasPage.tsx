@@ -76,7 +76,19 @@ export default function SolicitarFeriasPage() {
           setResultado(disp);
           setSaldo(sld);
         })
-        .catch((e: unknown) => ativo && setResultado({ dataInicio: inicio, dataFim: fim, dias: 0, disponivel: false, codigo: null, mensagem: mensagemDeErro(e) }))
+        .catch((e: unknown) =>
+          ativo &&
+          setResultado({
+            dataInicio: inicio,
+            dataFim: fim,
+            dias: 0,
+            disponivel: false,
+            codigo: null,
+            mensagem: mensagemDeErro(e),
+            alertaQuorum: null,
+            alertaConcorrencia: null,
+          }),
+        )
         .finally(() => ativo && setVerificando(false));
     }, 350);
     return () => {
@@ -145,6 +157,11 @@ export default function SolicitarFeriasPage() {
               {resultado.alertaQuorum && (
                 <Alerta tom="aviso" titulo="Atenção ao quórum mínimo da sua classe">
                   {resultado.alertaQuorum} Você pode enviar o pedido, mas a aprovação dependerá de exceção do gestor.
+                </Alerta>
+              )}
+              {!resultado.alertaQuorum && resultado.alertaConcorrencia && (
+                <Alerta tom="aviso" titulo="Concorrência pendente na sua classe">
+                  {resultado.alertaConcorrencia}
                 </Alerta>
               )}
             </>

@@ -167,6 +167,11 @@ export default function GestorAprovacoesPage() {
                     {f.alertaQuorum}
                   </Alerta>
                 )}
+                {!f.alertaQuorum && f.alertaConcorrencia && (
+                  <Alerta tom="aviso" titulo="Concorrência pendente na mesma classe">
+                    {f.alertaConcorrencia}
+                  </Alerta>
+                )}
                 {erros[f.id] && <Alerta tom="erro">{erros[f.id]}</Alerta>}
               </Card>
             </li>

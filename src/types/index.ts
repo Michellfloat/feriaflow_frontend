@@ -59,6 +59,7 @@ export interface Ferias {
   criadoEm: string;
   cargoNome?: string | null;
   alertaQuorum?: string | null;
+  alertaConcorrencia?: string | null;
 }
 
 export interface Disponibilidade {
@@ -69,6 +70,7 @@ export interface Disponibilidade {
   codigo: string | null;
   mensagem: string | null;
   alertaQuorum?: string | null;
+  alertaConcorrencia?: string | null;
 }
 
 export interface PeriodoSaldo {
