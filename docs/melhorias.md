@@ -27,3 +27,8 @@
 - **`src/pages/RiscoFeriasPage.tsx`:** KPIs de severidade, filtros (setor, janela, nível, busca, apenas sem cobertura pendente) e exportação CSV UTF-8 BOM com `;` e proteção contra injeção de fórmula.
 - **`src/App.tsx` e `src/components/NavBar.tsx`:** rota protegida `/gestor/risco-ferias` e link no menu de gestão.
 - **Testes:** novo `src/test/RiscoFeriasPage.test.tsx`.
+
+## P5 — Exibição de Cancelamento pela Gestão para o Titular (30/12/2026)
+
+- **`src/types/index.ts`:** campos opcionais `motivoCancelamento`, `canceladoPorNome` e `canceladoEm` em `Ferias`.
+- **`src/pages/MeusPedidosPage.tsx`:** exibe motivo e responsável ao titular apenas quando a solicitação foi cancelada pela gestão.

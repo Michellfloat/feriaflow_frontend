@@ -60,6 +60,9 @@ export interface Ferias {
   cargoNome?: string | null;
   alertaQuorum?: string | null;
   alertaConcorrencia?: string | null;
+  motivoCancelamento?: string | null;
+  canceladoPorNome?: string | null;
+  canceladoEm?: string | null;
 }
 
 export interface Disponibilidade {
@@ -71,6 +74,9 @@ export interface Disponibilidade {
   mensagem: string | null;
   alertaQuorum?: string | null;
   alertaConcorrencia?: string | null;
+  motivoCancelamento?: string | null;
+  canceladoPorNome?: string | null;
+  canceladoEm?: string | null;
 }
 
 export interface PeriodoSaldo {
